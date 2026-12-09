@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-skip=(Citizen SemanticMediaWiki SemanticResultFormats SemanticScribunto)
+skip=(Citizen SemanticMediaWiki SemanticResultFormats SemanticScribunto TabberNeue)
 
 source .env
 cd "$(dirname "$0")"
