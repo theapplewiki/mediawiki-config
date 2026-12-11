@@ -1,7 +1,8 @@
 #!/bin/bash
 set -e
 
-skip=(Citizen SemanticMediaWiki SemanticResultFormats SemanticScribunto TabberNeue)
+skip=()
+semver=(Citizen MultiPurge SemanticMediaWiki SemanticResultFormats SemanticScribunto TabberNeue)
 
 source .env
 cd "$(dirname "$0")"
@@ -21,11 +22,27 @@ for i in html/{extensions,skins}/*; do
 
 	cd $i
 	rev=$(git rev-parse --abbrev-ref HEAD)
-	if [[ $rev =~ REL* ]]; then
-		rev=$MW_GIT_REF
+	if [[ $rev == HEAD || " ${semver[@]} " =~ " $(basename $i) " ]]; then
+		git fetch -qf --tags origin
+		current=$(git describe --tags --abbrev=0)
+		major=${current#v}
+		major=${major%%.*}
+
+		tag=$(git tag --sort=-v:refname | grep -E "^v?$major\.[0-9]+(\.[0-9]+)*$" | head -1 || :)
+		if [[ -z $tag || $(printf "%s\n" "${current#v}" "${tag#v}" | sort -V | tail -1) != "${tag#v}" ]]; then
+			echo "$current"
+		else
+			echo "$current -> $tag"
+			git checkout -q $tag
+		fi
+	else
+		if [[ $rev =~ REL* ]]; then
+			rev=$MW_GIT_REF
+		fi
+		echo $rev
+		git pull --ff-only origin $rev || :
 	fi
-	echo $rev
-	git pull --ff-only origin $rev || :
+
 	git submodule update --init --recursive || :
 	cd ../../..
 done
